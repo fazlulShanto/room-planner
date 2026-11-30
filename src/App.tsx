@@ -350,7 +350,6 @@ export default function App() {
             setRoomId(id)
             setQuery('')
           }}
-          floorCount={project.floors.length}
           floorControls={
             <FloorControls
               project={project}

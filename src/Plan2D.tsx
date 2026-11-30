@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import {
-  planBounds,
   roomOutline,
   type Point,
   type Item,
@@ -21,6 +20,13 @@ import type { DrawingProps } from './BuildPanel'
 import { canColorRoom } from './finishes'
 import type { SceneProps } from './Scene'
 import FurniturePlanSymbol from './FurniturePlanSymbol'
+import PlanFurnitureLabels, { planLabelColor } from './editor/PlanLabels'
+import {
+  fitPlanViewBox,
+  planFitBounds,
+  type PlanViewport,
+  type PlanViewBox,
+} from './editor/planViewport'
 import { openingCenterFromDrag } from './editor/openingManipulation'
 import {
   moveFromDrag,
@@ -37,7 +43,13 @@ export default function Plan2D(
   latest.current = props
   const selectedItem = props.plan.items.find((item) => item.id === props.selected)
   const [dragging, setDragging] = useState(false)
-  const [handleSize, setHandleSize] = useState(5)
+  const [viewport, setViewport] = useState<PlanViewport>({ width: 0, height: 0, top: 0, bottom: 0 })
+  const [fitBounds, setFitBounds] = useState(() => planFitBounds(props.plan, props.roomId))
+  const [manualBox, setManualBox] = useState<PlanViewBox | null>(null)
+  const fittedBox = fitPlanViewBox(fitBounds, viewport)
+  const box = manualBox ?? fittedBox
+  const scale = Math.min(viewport.width / box[2], viewport.height / box[3])
+  const handleSize = scale > 0 ? 10 / scale : 5
   const orderedItems = [...props.plan.items].sort(
     (a, b) => a.elevation + a.height - b.elevation - b.height,
   )
@@ -72,7 +84,7 @@ export default function Plan2D(
       raw[0] = anchor[0] + Math.cos(angle) * len
       raw[1] = anchor[1] + Math.sin(angle) * len
     }
-    const tolerance = (box[2] / Math.max(1, svg.current?.getBoundingClientRect().width ?? 600)) * 10
+    const tolerance = handleSize
     return snapBuildingPoint(raw, props.plan.walls, props.snap ? 1 : 0.01, tolerance)
   }
   function finishDraw(from: Point, to: Point) {
@@ -93,7 +105,6 @@ export default function Plan2D(
       setPreview(to)
     }
   }
-  const [box, setBox] = useState([-36, -34, 306, 520])
   const drag = useRef<{
     item?: Item
     opening?: Opening
@@ -132,23 +143,33 @@ export default function Plan2D(
     if (drag.current?.opening && drag.current.opening.id !== props.selected) endDrag()
   }, [props.selected])
   useLayoutEffect(() => {
+    setFitBounds(planFitBounds(latest.current.plan, props.roomId))
+    setManualBox(null)
+    const element = svg.current
+    if (!element) return
+    const workspace = element.closest('.workspace')
+    const dock = workspace?.querySelector('.canvas-tool-dock')
+    const note = workspace?.querySelector('.canvas-top-note')
     const measure = () => {
-      const scale = svg.current?.getScreenCTM()?.a
-      if (scale) setHandleSize(10 / scale)
+      const canvas = element.getBoundingClientRect()
+      const hint = workspace?.querySelector('.manipulation-hint')
+      const overlayTop = Math.min(
+        dock?.getBoundingClientRect().top ?? canvas.bottom,
+        hint?.getBoundingClientRect().top ?? canvas.bottom,
+      )
+      setViewport({
+        width: canvas.width,
+        height: canvas.height,
+        top: note ? Math.max(12, note.getBoundingClientRect().bottom - canvas.top + 8) : 12,
+        bottom: Math.max(12, canvas.bottom - overlayTop + 12),
+      })
     }
     measure()
     const observer = new ResizeObserver(measure)
-    if (svg.current) observer.observe(svg.current)
+    observer.observe(element)
+    if (dock) observer.observe(dock)
+    if (note) observer.observe(note)
     return () => observer.disconnect()
-  }, [box])
-  useEffect(() => {
-    const r = props.plan.rooms.find((r) => r.id === props.roomId)
-    const b = planBounds(props.plan)
-    setBox(
-      r
-        ? [r.x - 20, r.z - 20, r.width + 40, r.depth + 40]
-        : [b.minX - 30, b.minZ - 30, b.maxX - b.minX + 60, b.maxZ - b.minZ + 60],
-    )
   }, [props.roomId, props.fitKey])
   function location(clientX: number, clientY: number) {
     const point = svg.current!.createSVGPoint()
@@ -232,8 +253,11 @@ export default function Plan2D(
         if (drag.current) return
         const factor = e.deltaY > 0 ? 1.1 : 0.9,
           point = location(e.clientX, e.clientY)
-        setBox((b) => {
-          const width = Math.min(1400, Math.max(40, b[2] * factor)),
+        setManualBox((previous) => {
+          const b = previous ?? fittedBox
+          const minWidth = Math.min(40, fittedBox[2] / 4, b[2])
+          const maxWidth = Math.max(1400, fittedBox[2] * 2, b[2])
+          const width = Math.min(maxWidth, Math.max(minWidth, b[2] * factor)),
             ratio = width / b[2]
           return [
             point.x - (point.x - b[0]) * ratio,
@@ -286,7 +310,12 @@ export default function Plan2D(
                 ? resizeFromDrag(d.item, d.handle, delta, props.snap)
                 : moveFromDrag(d.item, delta, props.snap),
             )
-        } else setBox((b) => [b[0] + d.startX - p.x, b[1] + d.startZ - p.y, b[2], b[3]])
+        } else {
+          setManualBox((previous) => {
+            const b = previous ?? fittedBox
+            return [b[0] + d.startX - p.x, b[1] + d.startZ - p.y, b[2], b[3]]
+          })
+        }
       }}
       onPointerUp={(e) => {
         if (building && drawDown.current) {
@@ -307,7 +336,18 @@ export default function Plan2D(
     >
       <defs>
         <pattern id="plan-grid" width="12" height="12" patternUnits="userSpaceOnUse">
-          <circle cx="0" cy="0" r=".42" fill="#74797c" />
+          <circle cx="6" cy="6" r=".55" className="plan-grid-dot" />
+        </pattern>
+        <pattern
+          id="plan-grid-major"
+          x="-6"
+          y="-6"
+          width="48"
+          height="48"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="48" height="48" fill="url(#plan-grid)" />
+          <path d="M4 6h4M6 4v4" className="plan-grid-mark" />
         </pattern>
       </defs>
       <rect
@@ -316,36 +356,48 @@ export default function Plan2D(
         y={-5000}
         width={10000}
         height={10000}
-        fill={props.grid ? 'url(#plan-grid)' : 'transparent'}
+        fill={props.grid ? 'url(#plan-grid-major)' : 'transparent'}
       />
-      {props.plan.rooms.map((r) => (
-        <g
-          key={r.id}
-          onPointerDown={(e) => {
-            if (props.drawing?.tool === 'select' && props.tool !== 'move') {
-              e.stopPropagation()
-              props.onSelect(r.id)
-            }
-          }}
-        >
-          <polygon
-            className="floor-background"
-            points={roomOutline(r)
-              .map((p) => p.join(','))
-              .join(' ')}
-            fill={canColorRoom(r) ? (props.plan.finishes?.[r.id]?.floor ?? r.color) : r.color}
-            fillOpacity={canColorRoom(r) && props.plan.finishes?.[r.id]?.floor ? 1 : 0.85}
-            stroke={props.selected === r.id ? 'var(--green)' : 'none'}
-            strokeWidth={1}
-          />
-          <text className="room-label" x={r.x + r.width / 2} y={r.z + r.depth / 2 - 3}>
-            {r.name}
-          </text>
-          <text className="room-dimension" x={r.x + r.width / 2} y={r.z + r.depth / 2 + 7}>
-            {formatDimension(r.width, props.unit)} × {formatDimension(r.depth, props.unit)}
-          </text>
-        </g>
-      ))}
+      {props.plan.rooms.map((room) => {
+        const finish = canColorRoom(room) ? props.plan.finishes?.[room.id]?.floor : undefined
+        const floorColor = finish ?? room.color
+        return (
+          <g
+            key={room.id}
+            fill={planLabelColor(floorColor)}
+            onPointerDown={(e) => {
+              if (props.drawing?.tool === 'select' && props.tool !== 'move') {
+                e.stopPropagation()
+                props.onSelect(room.id)
+              }
+            }}
+          >
+            <polygon
+              className="floor-background"
+              points={roomOutline(room)
+                .map((p) => p.join(','))
+                .join(' ')}
+              fill={floorColor}
+              stroke={props.selected === room.id ? 'var(--green)' : 'none'}
+              strokeWidth={1}
+            />
+            <text
+              className="room-label"
+              x={room.x + room.width / 2}
+              y={room.z + room.depth / 2 - 3}
+            >
+              {room.name}
+            </text>
+            <text
+              className="room-dimension"
+              x={room.x + room.width / 2}
+              y={room.z + room.depth / 2 + 7}
+            >
+              {formatDimension(room.width, props.unit)} × {formatDimension(room.depth, props.unit)}
+            </text>
+          </g>
+        )
+      })}
       {props.plan.walls.flatMap((w) =>
         wallBlocks(w, props.plan.openings, props.plan.ceiling)
           .filter((b) => b.elevation < 1)
@@ -632,16 +684,6 @@ export default function Plan2D(
               </g>
             )}
             <FurniturePlanSymbol item={item} />
-            {item.kind !== 'bed' && (
-              <text
-                className="item-plan-label"
-                transform={`translate(0 ${item.kind === 'sofa-corner' ? (sectionalDimensions(item).bodyDepth - item.depth) / 2 : 0}) rotate(${item.rotation})`}
-                textAnchor="middle"
-                dominantBaseline="central"
-              >
-                {item.name.length > 18 ? `${item.name.slice(0, 16)}…` : item.name}
-              </text>
-            )}
             {selected && (
               <>
                 <path
@@ -658,6 +700,15 @@ export default function Plan2D(
           </g>
         )
       })}
+      {scale > 0 && (
+        <PlanFurnitureLabels
+          items={orderedItems}
+          selected={selectedItem}
+          box={box}
+          viewport={viewport}
+          scale={scale}
+        />
+      )}
       {selectedItem && !selectedItem.locked && props.tool === 'move' && !building && (
         <g
           transform={`translate(${selectedItem.x} ${selectedItem.z}) rotate(${-selectedItem.rotation})`}

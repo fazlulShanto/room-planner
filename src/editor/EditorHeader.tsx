@@ -36,6 +36,12 @@ export default function EditorHeader({
 }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [sharing, setSharing] = useState(false)
+  const saveLabel =
+    saveState === 'saved'
+      ? 'Saved on this device'
+      : saveState === 'saving'
+        ? 'Saving…'
+        : 'Export to save'
   return (
     <header className="app-header">
       <div className="brand">
@@ -48,7 +54,11 @@ export default function EditorHeader({
       </div>
       <div className="header-divider" />
       <ProjectMenu {...projects} />
-      <span className={`save-status ${saveState === 'error' ? 'error' : ''}`} role="status">
+      <span
+        className={`save-status ${saveState === 'error' ? 'error' : ''}`}
+        role="status"
+        title={saveLabel}
+      >
         {saveState === 'saved' ? (
           <Check size={13} />
         ) : saveState === 'error' ? (
@@ -56,11 +66,7 @@ export default function EditorHeader({
         ) : (
           <span className="saving-dot" />
         )}
-        {saveState === 'saved'
-          ? 'Saved on this device'
-          : saveState === 'saving'
-            ? 'Saving…'
-            : 'Export to save'}
+        <span className="save-status-label">{saveLabel}</span>
       </span>
       <div className="header-actions">
         <ToolButton label="Undo (⌘Z)" onClick={onUndo} disabled={!canUndo}>
@@ -70,25 +76,35 @@ export default function EditorHeader({
           <Redo2 size={17} />
         </ToolButton>
         <span className="action-divider" />
-        <button className="quiet-button import-button" onClick={() => fileInput.current?.click()}>
+        <button
+          className="quiet-button import-button"
+          aria-label="Import layout"
+          title="Import layout"
+          onClick={() => fileInput.current?.click()}
+        >
           <ArrowUpFromLine size={15} />
           Import
         </button>
         <button
           className="outline-button export-button"
           aria-label="Export layout"
+          title="Export layout"
           onClick={onExport}
         >
           <ArrowDownToLine size={15} />
           Export layout
         </button>
-        <button className="primary-button share-button" onClick={() => setSharing(true)}>
+        <button
+          className="primary-button share-button"
+          title="Share project"
+          onClick={() => setSharing(true)}
+        >
           <Share2 size={15} />
           Share
         </button>
         <input
           ref={fileInput}
-          className="visually-hidden"
+          hidden
           type="file"
           accept=".json,application/json"
           aria-label="Import layout file"

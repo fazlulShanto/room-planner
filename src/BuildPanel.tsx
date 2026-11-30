@@ -85,7 +85,6 @@ export default function BuildPanel({
     [depth, setDepth] = useState(120)
   return (
     <div className="build-panel">
-      <h2>Build your floor</h2>
       <div className="build-tools" role="group" aria-label="Building tools">
         {(
           [
@@ -192,7 +191,6 @@ export function BuildingInspector({
   if (wall)
     return (
       <div className="inspector-content build-inspector">
-        <h2>Wall</h2>
         <p className="build-help">
           Move endpoints or set thickness. Joined wall endpoints follow. Positions and dimensions
           are in inches.
@@ -248,7 +246,6 @@ export function BuildingInspector({
   if (room)
     return (
       <div className="inspector-content build-inspector">
-        <h2>Room</h2>
         <label className="build-field">
           Room name
           <input

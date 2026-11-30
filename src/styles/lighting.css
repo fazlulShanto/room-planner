@@ -240,6 +240,10 @@
   outline-offset: 3px;
 }
 @media (max-width: 600px) {
+  .lighting-controls {
+    position: static;
+  }
+
   .lighting-controls > summary {
     padding: 6px;
   }
@@ -249,7 +253,8 @@
   }
 
   .lighting-popover {
-    right: -58px;
-    width: min(286px, calc(100vw - 26px));
+    top: calc(100% + 8px);
+    right: 0;
+    width: min(286px, 100%);
   }
 }

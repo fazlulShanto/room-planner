@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Copy,
   DoorOpen,
-  House,
   LockKeyhole,
   Move,
   PanelRightClose,
@@ -100,19 +99,19 @@ export default function Inspector({
     if (commit((p) => ({ ...p, items: [...p.items, copy] }))) onSelect(copy.id)
   }
   return (
-    <aside className="inspector" aria-label="Details panel" hidden={!open}>
+    <aside className="inspector" aria-labelledby="inspector-title" hidden={!open}>
       <div className="inspector-heading">
-        <span className="eyebrow">
+        <h2 id="inspector-title">
           {item
-            ? 'ITEM DETAILS'
+            ? 'Item details'
             : opening
-              ? 'OPENING DETAILS'
+              ? 'Opening details'
               : editWall
-                ? 'WALL DETAILS'
+                ? 'Wall details'
                 : editRoom
-                  ? 'ROOM DETAILS'
-                  : 'FLOOR DETAILS'}
-        </span>
+                  ? 'Room details'
+                  : 'Floor details'}
+        </h2>
         <ToolButton label="Hide details" onClick={onClose}>
           <PanelRightClose size={15} />
         </ToolButton>
@@ -151,8 +150,8 @@ export default function Inspector({
               <SelectedIcon size={29} strokeWidth={1.35} />
             </span>
             <div>
-              <span className="overline">{selectedRoom?.name}</span>
-              <h2>{item?.name || opening?.name}</h2>
+              <h3>{item?.name || opening?.name}</h3>
+              {selectedRoom && <span className="selection-room">{selectedRoom.name}</span>}
             </div>
           </div>
           <div className="inspector-content">
@@ -606,27 +605,15 @@ export default function Inspector({
         </>
       ) : (
         <div className="inspector-content home-details">
-          <div className="home-summary-icon">
-            <House size={34} strokeWidth={1.1} />
-          </div>
-          <h2>
-            A little more room
-            <br />
-            for possibility.
-          </h2>
-          <p>Select furniture to change its dimensions, or add something new to see how it fits.</p>
-          <button
-            className="primary-button full-width"
-            onClick={() => {
-              onNavigate('add')
-            }}
-          >
-            <Plus size={15} />
-            Add an item
-          </button>
+          <h3>{floorName}</h3>
+          <DimensionField
+            label="Ceiling height"
+            value={plan.ceiling}
+            unit={unit}
+            onChange={(ceiling) => commit((p) => ({ ...p, ceiling }))}
+          />
           <div className="section-title">
             <h3>Interior measurements</h3>
-            <Ruler size={14} />
           </div>
           {plan.rooms.map((r) => (
             <div className="measurement-row" key={r.id}>
@@ -637,18 +624,18 @@ export default function Inspector({
             </div>
           ))}
           <p className="assumption-note">
-            Dimensions shown are interior bounds. Use Build to draw walls, edit rooms, and add doors
-            or windows. Ceiling height applies to {floorName.toLowerCase()}.
+            {plan.rooms.length
+              ? 'Dimensions measure the space inside each room.'
+              : 'Draw a room to see its interior dimensions here.'}
           </p>
-          <button className="outline-button full-width" onClick={() => onNavigate('build')}>
-            Edit walls and rooms
-          </button>
-          <DimensionField
-            label="Ceiling height"
-            value={plan.ceiling}
-            unit={unit}
-            onChange={(ceiling) => commit((p) => ({ ...p, ceiling }))}
-          />
+          <div className="floor-detail-actions">
+            <button className="outline-button" onClick={() => onNavigate('build')}>
+              Edit walls and rooms
+            </button>
+            <button className="quiet-button" onClick={() => onNavigate('add')}>
+              <Plus size={15} /> Add an item
+            </button>
+          </div>
         </div>
       )}
     </aside>

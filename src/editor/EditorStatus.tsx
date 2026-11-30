@@ -33,23 +33,25 @@ export default function EditorStatus({
   onDismissNotice,
 }: Props) {
   const popover = useRef<HTMLDivElement>(null)
+  const windowCount = plan.openings.filter((opening) => opening.kind === 'window').length
   useOutsideDismiss(popover, onCloseIssues)
   return (
     <>
       <footer className="app-footer" aria-label="Planner status">
-        <span className="footer-brand">
-          <span className="footer-dot" />
-          CUSTOM HOME PLANNER
-        </span>
         <span className="navigation-hint">
           {view === 'walk'
             ? 'WASD / arrows to walk · F door · Esc releases mouse / exits'
             : `${tool === 'move' ? 'Drag items to move · Drag handles to resize' : view === '3d' ? 'Drag to orbit · Right-drag to pan' : 'Drag background to pan'} · Scroll to zoom`}
         </span>
         <span className="layout-counts">
-          {plan.items.length} items<span className="footer-divider">/</span>
-          {plan.openings.filter((o) => o.kind === 'window').length} windows
-          <span className="footer-divider">/</span>
+          {plan.rooms.length} {plan.rooms.length === 1 ? 'room' : 'rooms'}
+          <span className="footer-divider">·</span>
+          {plan.items.length} {plan.items.length === 1 ? 'item' : 'items'}
+          <span className="layout-window-count">
+            <span className="footer-divider">·</span>
+            {windowCount} {windowCount === 1 ? 'window' : 'windows'}
+          </span>
+          <span className="footer-divider">·</span>
           {floorCount} {floorCount === 1 ? 'floor' : 'floors'}
         </span>
         <button
@@ -61,7 +63,9 @@ export default function EditorStatus({
           {issues.length ? <AlertTriangle size={13} /> : <CheckCircle2 size={13} />}
           {issues.length
             ? `${issues.length} placement ${issues.length === 1 ? 'note' : 'notes'}`
-            : 'Everything fits'}
+            : plan.items.length
+              ? 'Everything fits'
+              : 'Placement check'}
         </button>
       </footer>
       {showIssues && (
@@ -89,11 +93,13 @@ export default function EditorStatus({
                 <ChevronRight size={14} />
               </button>
             ))
-          ) : (
+          ) : plan.items.length ? (
             <p>
               All items fit inside their rooms, without overlapping furniture, walls, or door swing
               areas.
             </p>
+          ) : (
+            <p>Add furniture to check how it fits.</p>
           )}
           <p className="issue-footnote">
             Door checks use the full swing envelope. Stacked items are checked by height.

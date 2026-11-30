@@ -5,26 +5,17 @@
   --build-input-font-size: 12px;
 }
 
-.build-inspector h2 {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.3px;
-  color: var(--text);
-  margin-bottom: 13px;
-}
-
 .build-panel h3 {
-  text-transform: uppercase;
-  letter-spacing: 0.9px;
-  color: var(--text-muted);
-  margin: 22px 0 8px;
-  font-size: 11px;
+  color: var(--text);
+  margin: 14px 0 5px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .build-tools {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 5px;
 }
 
 .build-tools button {
@@ -33,30 +24,35 @@
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
-  min-height: 43px;
-  padding: 10px;
-  gap: 8px;
+  min-height: 36px;
+  padding: 6px 8px;
+  gap: 7px;
   font-size: 12px;
-  border-radius: 8px;
+  border-radius: 6px;
+}
+
+.build-tools button:hover:not([aria-pressed='true']) {
+  background: var(--surface-hover);
 }
 
 .build-tools button[aria-pressed='true'] {
   background: var(--accent-soft);
-  border-color: var(--green);
+  border-color: var(--accent-border);
   color: var(--green);
 }
 
 .quick-room {
-  margin: 18px 0;
+  margin: 12px 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  padding: 13px 0;
+  padding: 9px 0;
 }
 
 .quick-room summary {
   cursor: pointer;
   color: var(--text);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .quick-room .primary-button {
@@ -71,7 +67,7 @@
   text-align: left;
   border-bottom: 1px solid var(--line);
   color: var(--text);
-  padding: 12px 5px;
+  padding: 8px 4px;
   font-size: 12px;
 }
 
@@ -97,13 +93,9 @@
   font-size: 11px;
 }
 
-.build-panel > h2 {
-  display: none;
-}
-
 @media (max-width: 600px) {
   .build-tools button {
     font-size: 11px;
-    padding: 9px 7px;
+    padding: 6px;
   }
 }

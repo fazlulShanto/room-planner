@@ -7,7 +7,6 @@ import {
   PanelLeftClose,
   PencilRuler,
   Plus,
-  Ruler,
   Sofa,
 } from 'lucide-react'
 import type { Plan } from '../model'
@@ -32,7 +31,6 @@ type Props = {
   plan: Plan
   roomId: string
   onRoomChange: (id: string) => void
-  floorCount: number
   floorControls: ReactNode
   children: ReactNode
 }
@@ -46,7 +44,6 @@ export default function LibraryPanel({
   plan,
   roomId,
   onRoomChange,
-  floorCount,
   floorControls,
   children,
 }: Props) {
@@ -71,9 +68,6 @@ export default function LibraryPanel({
             </button>
           ))}
         </div>
-        <span className="rail-footer" title="Your home, to the inch.">
-          <House size={18} strokeWidth={1.5} />
-        </span>
       </nav>
       <aside
         className="library-panel"
@@ -95,13 +89,10 @@ export default function LibraryPanel({
         }}
       >
         <div className="panel-heading">
-          <div>
-            <span className="eyebrow">WORKSPACE</span>
-            <h2 id="library-title">
-              {section.title}
-              {leftTab === 'items' && <span className="panel-count">{plan.items.length}</span>}
-            </h2>
-          </div>
+          <h2 id="library-title">
+            {section.title}
+            {leftTab === 'items' && <span className="panel-count">{plan.items.length}</span>}
+          </h2>
           <ToolButton label="Hide library" onClick={closeLibrary}>
             <PanelLeftClose size={16} />
           </ToolButton>
@@ -132,18 +123,6 @@ export default function LibraryPanel({
           key={leftTab}
         >
           {children}
-        </div>
-        <div className="library-bottom">
-          <span className="small-leaf">
-            <Ruler size={16} />
-          </span>
-          <div>
-            <strong>Built from your measurements</strong>
-            <span>
-              {plan.rooms.length} rooms · {plan.walls.length} walls · {floorCount}{' '}
-              {floorCount === 1 ? 'floor' : 'floors'}
-            </span>
-          </div>
         </div>
       </aside>
     </>

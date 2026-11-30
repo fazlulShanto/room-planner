@@ -48,6 +48,7 @@ export default function EditorViewport({
   children,
 }: Props) {
   const { plan, roomId } = scene
+  const focusedRoom = plan.rooms.find((room) => room.id === roomId)
   const selectedItem = plan.items.find((item) => item.id === scene.selected)
   const selectedOpening = plan.openings.find((opening) => opening.id === scene.selected)
   const [walkInput, setWalkInput] = useState<WalkInput>(STILL)
@@ -137,20 +138,13 @@ export default function EditorViewport({
         )}
       </div>
       <div className="canvas-top-note">
-        <span className="live-dot" />
-        {roomId === 'all'
-          ? buildingView && view === '3d'
-            ? 'All floors'
-            : floorName
-          : plan.rooms.find((r) => r.id === roomId)?.name}
-        <span className="note-separator">/</span>
-        <span className="canvas-note-mode">
-          {view === 'walk'
-            ? `Walk · ${formatDimension(eyeHeight)} camera`
-            : view === '3d'
-              ? 'Dollhouse'
-              : 'Measured plan'}
+        <span className="canvas-note-location">
+          {buildingView && view === '3d' ? 'All floors' : floorName}
+          {focusedRoom && ` / ${focusedRoom.name}`}
         </span>
+        {view === 'walk' && (
+          <span className="canvas-note-mode">· {formatDimension(eyeHeight)} camera</span>
+        )}
       </div>
       {view === 'walk' && (
         <div className="walk-aim">
